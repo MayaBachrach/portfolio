@@ -1,8 +1,17 @@
 (() => {
-// Add future animation files here. Each item accepts image or video media.
+// Each star links to a project and can animate an illustration or a frame sequence.
 const carouselItems = [
-  { type: "image", src: "./assets/illustrations/producer-frame-1.svg", frames: [1, 2, 3].map(frame => "./assets/illustrations/producer-frame-" + frame + ".svg"), frameDuration: 280, alt: "Music producer, illustration by Maya" },
-  { type: "image", src: "./assets/illustrations/dj-mayu.png", frames: ["./assets/illustrations/dj-frame-1.svg", "./assets/illustrations/dj-frame-2.svg", "./assets/illustrations/dj-frame-3.svg"], frameDuration: 280, alt: "DJ Mayu, איור של מאיה" },
+  { projectId: "mix", src: "./assets/illustrations/producer-mayu.webp", action: "producer" },
+  { projectId: "mix", src: "./assets/illustrations/dj-mayu.webp", action: "dj" },
+
+  { projectId: "social", src: "./assets/illustrations/social-mayu.webp", action: "social" },
+  { projectId: "graphic", src: "./assets/illustrations/graphic-mayu.webp", action: "graphic" },
+  { projectId: "performance", src: "./assets/illustrations/performance-mayu.webp", action: "performance" },
+  { projectId: "creative", src: "./assets/illustrations/creative-mayu.webp", action: "creative" },
+  { projectId: "set-design", src: "./assets/illustrations/set-design-mayu.webp", action: "set-design" },
+  { projectId: "animation", src: "./assets/illustrations/animation-mayu.webp", action: "animation" },
+  { projectId: "app-development", src: "./assets/illustrations/app-development-mayu.webp", action: "app-development" },
+  { projectId: "storytelling", src: "./assets/illustrations/storytelling-mayu.webp", action: "storytelling" },
 ];
 const carouselSettings = { minimumTiles: 6, secondsPerTile: 7 };
 
@@ -23,6 +32,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/illustrations/dj-mayu.png",
+        "width": 736,
+        "height": 736,
         "alt": "איור DJ Mayu",
         "caption": "DJ Mayu",
         "tags": [
@@ -46,6 +57,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/lobby-2.webp",
+        "width": 960,
+        "height": 1280,
         "alt": "תמונת אווירה למשבצת הקריאייטיב",
         "tags": [
           "קריאייטיב",
@@ -68,6 +81,8 @@ const projects = [
       {
         "type": "video",
         "src": "./assets/videos/social-1.mp4",
+        "width": 360,
+        "height": 640,
         "poster": "./assets/images/social-1.webp",
         "alt": "סרטון סושיאל 1",
         "tags": [
@@ -79,6 +94,8 @@ const projects = [
       {
         "type": "video",
         "src": "./assets/videos/social-2.mp4",
+        "width": 360,
+        "height": 640,
         "poster": "./assets/images/social-2.webp",
         "alt": "סרטון סושיאל 2",
         "tags": [
@@ -104,6 +121,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/lobby-3.webp",
+        "width": 1280,
+        "height": 960,
         "alt": "תפאורת מסגרות ירוקות בלובי",
         "tags": [
           "תפאורה",
@@ -114,6 +133,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/lobby-2.webp",
+        "width": 960,
+        "height": 1280,
         "alt": "מיצג אדום ולב מבלונים",
         "tags": [
           "תפאורה",
@@ -124,6 +145,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/lobby-1.webp",
+        "width": 960,
+        "height": 1280,
         "alt": "מיצג עם בלונים ודמויות בלובי",
         "tags": [
           "תפאורה",
@@ -134,6 +157,8 @@ const projects = [
       {
         "type": "video",
         "src": "./assets/videos/set-process.mp4",
+        "width": 540,
+        "height": 960,
         "poster": "./assets/images/set-poster.webp",
         "alt": "תהליך עבודה על התפאורה",
         "tags": [
@@ -145,6 +170,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/set-6.webp",
+        "width": 720,
+        "height": 960,
         "alt": "מסגרת תפאורה מעוטרת בעלים",
         "tags": [
           "תפאורה",
@@ -155,6 +182,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/set-5.webp",
+        "width": 720,
+        "height": 960,
         "alt": "סדנת העבודה",
         "tags": [
           "תפאורה",
@@ -165,6 +194,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/set-4.webp",
+        "width": 720,
+        "height": 960,
         "alt": "חלקי תפאורה בסדנה",
         "tags": [
           "תפאורה",
@@ -175,6 +206,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/set-3.webp",
+        "width": 720,
+        "height": 960,
         "alt": "קישוט ידית עץ",
         "tags": [
           "תפאורה",
@@ -185,6 +218,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/set-10.webp",
+        "width": 720,
+        "height": 960,
         "alt": "חיבור באביזר צהוב",
         "tags": [
           "תפאורה",
@@ -195,6 +230,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/set-7.webp",
+        "width": 720,
+        "height": 960,
         "alt": "פין ושרשרת במסגרת",
         "tags": [
           "תפאורה",
@@ -205,6 +242,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/set-8.webp",
+        "width": 720,
+        "height": 960,
         "alt": "רצועת חיבור באביזר",
         "tags": [
           "תפאורה",
@@ -215,6 +254,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/set-1.webp",
+        "width": 720,
+        "height": 960,
         "alt": "עבודה על כובע",
         "tags": [
           "תפאורה",
@@ -225,6 +266,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/set-2.webp",
+        "width": 720,
+        "height": 960,
         "alt": "עבודה על אביזר מקופל",
         "tags": [
           "תפאורה",
@@ -248,6 +291,8 @@ const projects = [
       {
         "type": "video",
         "src": "./assets/videos/social-2.mp4",
+        "width": 360,
+        "height": 640,
         "poster": "./assets/images/social-2.webp",
         "alt": "הופעה מול מצלמה",
         "tags": [
@@ -273,6 +318,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/illustrations/dj-frame-2.svg",
+        "width": 800,
+        "height": 800,
         "alt": "DJ Mayu — פריים מתוך האיור",
         "tags": [
           "איור",
@@ -297,6 +344,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/illustrations/dj-mayu.png",
+        "width": 736,
+        "height": 736,
         "alt": "DJ Mayu — איור של דמות מתקלטת",
         "caption": "DJ Mayu",
         "tags": [
@@ -308,6 +357,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/branding/picky.png",
+        "width": 128,
+        "height": 128,
         "alt": "האייקון של PICKY",
         "caption": "PICKY",
         "link": "https://github.com/MayaBachrach/picky",
@@ -334,6 +385,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/branding/picky.png",
+        "width": 128,
+        "height": 128,
         "alt": "PICKY — תמונה למשבצת הפיתוח",
         "tags": [
           "פיתוח אפליקציות",
@@ -356,6 +409,8 @@ const projects = [
       {
         "type": "image",
         "src": "./assets/images/social-1.webp",
+        "width": 360,
+        "height": 640,
         "alt": "תמונת אווירה למשבצת הסטוריטלינג",
         "tags": [
           "סטוריטלינג",
@@ -365,6 +420,7 @@ const projects = [
     ]
   }
 ];
+
 
 
 window.PORTFOLIO_CONTENT = { carouselItems, carouselSettings, projects };

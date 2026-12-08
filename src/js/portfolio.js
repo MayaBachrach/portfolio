@@ -5,7 +5,6 @@ const detailMedia = document.querySelector("#detail-media");
 const projectTitle = document.querySelector("#project-title");
 let previousFocus;
 let openedFromCard = false;
-let openedWithKeyboard = false;
 let openingRect;
 let openingStar;
 let panelOrigin = "translate(0, 0) scale(.2)";
@@ -81,7 +80,8 @@ function renderCards() {
     card.addEventListener("pointerenter", () => changePencilOutline(card));
     card.addEventListener("focus", () => changePencilOutline(card));
     card.addEventListener("click", event => {
-      openedWithKeyboard = event.detail === 0;
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      openingStar = null;
       previousFocus = card;
       openingRect = card.getBoundingClientRect();
       openedFromCard = true;
@@ -124,6 +124,9 @@ function mediaFigure(item) {
   media.src = item.src;
   if (item.src.endsWith("/dj-mayu.png")) media.classList.add("theme-drawing");
   if (item.type === "video") {
+    media.width = item.width;
+    media.height = item.height;
+    media.style.aspectRatio = item.width + " / " + item.height;
     media.controls = true;
     media.playsInline = true;
     media.preload = "none";
@@ -132,8 +135,13 @@ function mediaFigure(item) {
   } else {
     media.alt = item.alt;
     media.loading = "lazy";
+    media.decoding = "async";
+    media.width = item.width || 1200;
+    media.height = item.height || 900;
   }
-  figure.append(media);
+  const sheet = element("div", "project-media-sheet");
+  sheet.append(media);
+  figure.append(sheet);
   if (item.caption) {
     const caption = element("figcaption");
     const text = element(item.link ? "a" : "span", "", item.caption);
@@ -153,8 +161,9 @@ function stopDetailVideos() {
 }
 
 function restoreProjectFocus() {
-  if (openedWithKeyboard) previousFocus?.focus({ preventScroll: true });
-  else previousFocus?.blur();
+  previousFocus?.focus({ preventScroll: true });
+  previousFocus = openingStar = null;
+  openedFromCard = false;
 }
 
 function updatePanelAccent() {
@@ -163,23 +172,23 @@ function updatePanelAccent() {
     ? document.querySelector(`a[href="#project/${projectId}"]`)
     : null);
   const theme = getComputedStyle(source || document.documentElement);
-  const accent = theme.getPropertyValue(openingStar ? "--carousel-color" : source ? "--card-accent" : "--accent-1").trim();
+  const accent = theme.getPropertyValue(source?.classList.contains("carousel-tile") ? "--carousel-color" : source ? "--card-accent" : "--accent-1").trim();
   dialog.style.setProperty("--panel-accent", accent);
 }
 
+const panelGrowth = window.createPanelGrowth(dialog);
 let closingAnimation;
 let routeRevision = 0;
 
 function showRoute() {
   routeRevision++;
-  closingAnimation?.cancel();
   closingAnimation = undefined;
   projectTitle.dataset.letteringDirection = document.documentElement.lang === "en" ? "ltr" : "rtl";
   const [kind, encodedValue] = location.hash.slice(1).split("/");
   if (kind !== "project" && kind !== "tag") {
     stopDetailVideos();
-    dialog.close();
-    restoreProjectFocus();
+    const revision = routeRevision;
+    panelGrowth.close().then(done => { if (done && revision === routeRevision) restoreProjectFocus(); });
     return;
   }
 
@@ -188,10 +197,20 @@ function showRoute() {
   catch { return; }
 
   const project = projects.find(item => item.id === value);
+  const stamp = dialog.querySelector(".panel-star");
+  stamp.hidden = !project || kind !== "project";
   let media;
   if (kind === "project" && project) {
     dialog.dataset.project = project.id;
     updatePanelAccent();
+    const tile = openingStar || carousel.querySelector('a[href="#project/' + project.id + '"]');
+    if (tile) {
+      stamp.style.setProperty("--stamp-shape", tile.style.getPropertyValue("--star-shape"));
+      stamp.querySelector("img").src = tile.querySelector("img").src;
+      stamp.querySelector("svg")?.remove();
+      const art = carouselItems.find(item => tile.querySelector("img").src.endsWith(item.src.replace(/^\.\//, "")));
+      if (art?.action) stamp.insertAdjacentHTML("beforeend", window.portfolioActionScene(art, "panel-scene"));
+    }
     window.renderPortfolioLettering(projectTitle, project.title);
     document.querySelector("#project-description").textContent = project.description;
     renderTags(document.querySelector("#project-tags"), project.tags);
@@ -204,27 +223,19 @@ function showRoute() {
     document.querySelector("#project-tags").replaceChildren();
     media = [...new Map(projects.flatMap(item => item.media).filter(item => item.tags.includes(value)).map(item => [item.src, item])).values()];
   } else {
+    stopDetailVideos();
+    panelGrowth.close().then(done => { if (done) restoreProjectFocus(); });
     return;
   }
 
   stopDetailVideos();
   detailMedia.replaceChildren(...media.map(mediaFigure));
-  if (!dialog.open) {
-    dialog.showModal();
-    if (openingRect && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const bounds = dialog.getBoundingClientRect();
-      const x = openingRect.left + openingRect.width / 2 - bounds.left - bounds.width / 2;
-      const y = openingRect.top + openingRect.height / 2 - bounds.top - bounds.height / 2;
-      panelOrigin = `translate(${x}px, ${y}px) scale(${Math.min(openingRect.width / bounds.width, openingRect.height / bounds.height)})`;
-      dialog.animate([
-        { transform: panelOrigin, opacity: 0 },
-        { transform: "translate(0, 0) scale(1)", opacity: 1 },
-      ], { duration: 520, easing: "cubic-bezier(.22,1,.36,1)" });
-    }
-    openingRect = null;
-  }
-  dialog.querySelector(".project-page-scroll").scrollTop = 0;
-  projectTitle.focus({ preventScroll: true });
+  detailMedia.querySelectorAll(".project-media-sheet").forEach(sheet => changePencilOutline(sheet, "--panel-accent"));
+  const revision = routeRevision;
+  panelGrowth.open(openingStar || carousel.querySelector('a[href="#project/' + (project?.id || '') + '"]')).then(done => {
+    if (done && revision === routeRevision) projectTitle.focus({ preventScroll: true });
+  });
+  openingRect = null;
 }
 
 async function closeProject() {
@@ -232,38 +243,43 @@ async function closeProject() {
   const revision = routeRevision;
   const route = location.hash;
   stopDetailVideos();
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const animation = dialog.animate([
-      { transform: "translateY(0) scale(1)", opacity: 1 },
-      { transform: panelOrigin, opacity: 0 },
-    ], { duration: 400, easing: "cubic-bezier(.4,0,.2,1)" });
-    closingAnimation = animation;
-    try {
-      await animation.finished;
-    } catch (error) {
-      if (error.name !== "AbortError") throw error;
-      return;
-    } finally {
-      if (closingAnimation === animation) closingAnimation = undefined;
-    }
-  }
-  if (revision !== routeRevision || route !== location.hash) return;
-  dialog.close();
-  if (openedFromCard && location.hash.startsWith("#project/")) {
-    history.back();
-  } else {
+  closingAnimation = panelGrowth.close();
+  const done = await closingAnimation;
+  closingAnimation = undefined;
+  if (!done || revision !== routeRevision || route !== location.hash) return;
+  if (openedFromCard) history.back();
+  else {
     history.replaceState(null, "", location.pathname + location.search);
     restoreProjectFocus();
   }
-  openedFromCard = false;
 }
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && dialog.open) { event.preventDefault(); closeProject(); }
+});
+window.addEventListener('resize', () => panelGrowth.refresh());
+new ResizeObserver(() => panelGrowth.refresh()).observe(detailMedia);
 
-document.querySelector("#close-project").addEventListener("click", closeProject);
+const closeButton = document.querySelector("#close-project");
+// Act on press, before scrolling/morphing can move the target away from release.
+closeButton.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeProject();
+});
+closeButton.addEventListener("click", closeProject);
 dialog.addEventListener("cancel", event => {
   event.preventDefault();
   closeProject();
 });
 dialog.addEventListener("click", event => {
+  const tag = event.target.closest('a[href^="#tag/"]');
+  if (tag && openedFromCard && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    event.preventDefault();
+    history.replaceState(null, "", tag.hash);
+    showRoute();
+    return;
+  }
   if (event.target !== dialog) return;
   const bounds = dialog.getBoundingClientRect();
   const outside = event.clientX < bounds.left || event.clientX > bounds.right ||
@@ -291,6 +307,12 @@ function refreshCarouselColors() {
   });
 }
 
+function renderStarAction(tile, item, index) {
+ if (!item.action) return;
+ tile.dataset.action = item.action;
+ tile.insertAdjacentHTML('beforeend', window.portfolioActionScene(item, 'scene-'+index));
+}
+
 const frameTimers = [];
 const frameReadiness = [];
 function renderCarousel() {
@@ -304,12 +326,24 @@ function renderCarousel() {
   const starIndices = Array.from({ length: count }, () => (previousStar = nextStarShape(previousStar)));
   for (let group = 0; group < 2; group++) {
     const set = element("div", "carousel-set");
-    set.setAttribute("aria-hidden", "true");
     for (let index = 0; index < count; index++) {
       const item = carouselItems[index % carouselItems.length];
-      const tile = element("div", "carousel-tile");
-
-      tile.setAttribute("aria-label", "DJ והפקת מוזיקה");
+      const project = projects.find(project => project.id === item.projectId);
+      const tile = element("a", "carousel-tile");
+      tile.href = "#project/" + project.id;
+      tile.setAttribute("aria-expanded", "false");
+      tile.setAttribute("aria-controls", dialog.id);
+      tile.setAttribute("aria-label", project.title);
+      if (group || index >= carouselItems.length) {
+        tile.tabIndex = -1;
+        tile.setAttribute("aria-hidden", "true");
+      }
+      tile.addEventListener("click", event => {
+        if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        previousFocus = openingStar = tile;
+        openingRect = tile.getBoundingClientRect();
+        openedFromCard = true;
+      });
       const shapeIndex = starIndices[index];
       const shape = window.PORTFOLIO_SHAPES.star[shapeIndex];
       const star = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path d="${shape}" fill="white"/></svg>`;
@@ -318,6 +352,8 @@ function renderCarousel() {
       tile.style.setProperty("--carousel-color", `var(--accent-${colorIndices[index] + 1})`);
       const media = element(item.type === "video" ? "video" : "img");
       media.src = item.frames?.[0] || item.src;
+      media.width = 480; media.height = 480;
+      media.decoding = "async";
       if (item.type === "video") {
         media.muted = true;
         media.loop = true;
@@ -325,6 +361,7 @@ function renderCarousel() {
       } else {
         media.alt = "";
       }
+      if (item.action && group === 0 && index < carouselItems.length) frameReadiness.push(media.decode());
       // Decode once, then reveal already-loaded layers; never replace a playing frame URL.
       if (item.frames?.length > 1) {
         const layers = item.frames.map((src, frame) => {
@@ -340,7 +377,7 @@ function renderCarousel() {
           let step = 0;
           const last = layers.length - 1;
           frameTimers.push(setInterval(() => {
-            if(document.hidden || reducedMotion.matches) return;
+            if (document.hidden || reducedMotion.matches || dialog.open) return;
             step = (step + 1) % (last * 2);
             const frame = step <= last ? step : last * 2 - step;
             layers.forEach((image, index) => image.style.visibility = index === frame ? "visible" : "hidden");
@@ -348,8 +385,10 @@ function renderCarousel() {
         }).catch(() => { /* Keep the first frame visible if another frame cannot load. */ });
       }
       tile.append(media);
+      renderStarAction(tile, item, group * count + index);
       const label = element("span", "star-label star-label-" + (index % 4));
-      window.renderPortfolioLettering(label, "DJ והפקת סאונד");
+      window.renderPortfolioLettering(label, project.title);
+      label.setAttribute("aria-hidden", "true");
       tile.append(label);
       set.append(tile);
     }
@@ -359,9 +398,8 @@ function renderCarousel() {
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const carousel = document.querySelector(".carousel");
-
 function updateCarouselMotion() {
-  const paused = reducedMotion.matches || document.hidden;
+  const paused = reducedMotion.matches || document.hidden || dialog.open || carousel.dataset.offscreen === "true";
   carousel.classList.toggle("is-paused", paused);
   carousel.querySelectorAll("video").forEach(video => {
     if (paused) video.pause();
@@ -370,6 +408,11 @@ function updateCarouselMotion() {
 }
 reducedMotion.addEventListener("change", updateCarouselMotion);
 document.addEventListener("visibilitychange", updateCarouselMotion);
+new MutationObserver(updateCarouselMotion).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+new IntersectionObserver(([entry]) => {
+  carousel.dataset.offscreen = String(!entry.isIntersecting);
+  updateCarouselMotion();
+}).observe(carousel);
 
 const greeting = document.querySelector(".greeting");
 const greetingText = greeting.querySelector("span");
@@ -429,6 +472,7 @@ function refreshThemeOutlines() {
   });
   updatePanelAccent();
   refreshCarouselColors();
+  panelGrowth.refresh();
   document.querySelectorAll(".project-card").forEach(card => changePencilOutline(card, "--outline-color", true));
   document.querySelectorAll(".social-icon").forEach(link => changePencilOutline(link, "--social-outline", true));
 }
@@ -467,6 +511,30 @@ addEventListener("resize", scheduleTouchHighlight);
 touchLayout.addEventListener("change", scheduleTouchHighlight);
 updateTouchHighlight();
 renderCarousel();
+// Native SVG timelines run only while their tile is visible and unobscured.
+const visibleScenes = new Set();
+function syncScenes() {
+ const paused = reducedMotion.matches || document.hidden || dialog.open || !!carousel.querySelector(":focus-visible");
+ document.querySelectorAll('.star-action-scene').forEach(scene => {
+  if (paused || !visibleScenes.has(scene)) scene.pauseAnimations();
+  else scene.unpauseAnimations();
+  if (reducedMotion.matches) scene.setCurrentTime(0);
+ });
+}
+const sceneObserver = new IntersectionObserver(entries => {
+ for (const entry of entries) {
+  const scene = entry.target.querySelector('.star-action-scene');
+  if (entry.isIntersecting) visibleScenes.add(scene); else visibleScenes.delete(scene);
+ }
+ syncScenes();
+}, { root: document.querySelector('.carousel-window'), threshold: .05 });
+document.querySelectorAll('.carousel-tile[data-action]').forEach(tile => sceneObserver.observe(tile));
+document.addEventListener('visibilitychange', syncScenes);
+reducedMotion.addEventListener('change', syncScenes);
+new MutationObserver(syncScenes).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+carousel.addEventListener("focusin", syncScenes);
+carousel.addEventListener("focusout", () => queueMicrotask(syncScenes));
+syncScenes();
 updateCarouselMotion();
 showRoute();
 new ResizeObserver(fitGreeting).observe(greeting);
@@ -490,7 +558,7 @@ function playHeadingIntro() {
  const words=english?[]:[document.querySelector(".canva-zot"),document.querySelector(".name")];
  words.forEach((word,index)=>animations.push(pop(word,letters.length*step+90+index*190,210)));
  root.classList.remove("intro-pending");
- Promise.all(animations.map(animation=>animation.finished)).then(()=>{
+ Promise.all(animations.map(animation=>animation.finished)).catch(()=>{}).then(()=>{
   animations.forEach(animation=>animation.cancel());
   introPlaying=false;fitGreeting();
  });
@@ -498,7 +566,7 @@ function playHeadingIntro() {
 async function revealPreparedPage() {
  const elapsed = performance.now() - (window.portfolioLoadingStarted || 0);
  const minimum = Math.max(0, 1200 - elapsed);
- const assets = [document.fonts.ready, ...frameReadiness, ...[...document.querySelectorAll(".skating-frame")].map(image=>image.decode())];
+ const assets = [document.fonts.ready, ...frameReadiness];
  let assetsReadyAt=performance.now(), failedAssets=0, assetWaitTimedOut=false;
  const assetsReady=Promise.allSettled(assets).then(results=>{assetsReadyAt=performance.now();failedAssets=results.filter(result=>result.status==="rejected").length;});
  let timeout;
@@ -517,61 +585,86 @@ async function revealPreparedPage() {
 }
 revealPreparedPage();
 
-// One motion controller keeps autoplay, dragging, and touch reading focus in sync.
+// One scheduled frame, cached geometry; no perpetual work while hidden or covered.
 (() => {
- const viewport=document.querySelector(".carousel-window"), track=document.querySelector("#carousel-track");
- const touch=matchMedia("(hover:none), (pointer:coarse)");
- let onScreen=true;
- new IntersectionObserver(([entry])=>{ onScreen=entry.isIntersecting; }).observe(viewport);
- let offset=0, last=0, focusCheck=0, drag=null, suppressClick=false, speed=1, momentum=0, focusedStar=null, focusStarted=0;
- const wrap=()=>{const width=track.scrollWidth/2;if(width)offset=((offset%width)+width)%width;};
- const paint=()=>track.style.transform="translate3d("+(-offset)+"px,0,0)";
- viewport.addEventListener("pointerdown",e=>{
-  if(e.button!==0)return;
-  momentum=0;drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,time:e.timeStamp,velocity:0,moved:false};
+ const viewport=document.querySelector('.carousel-window'), track=document.querySelector('#carousel-track');
+ const tiles=[...track.querySelectorAll('.carousel-tile')];
+ const touch=matchMedia('(hover:none), (pointer:coarse)');
+ let offset=0,last=0,frame=0,loop=0,initialized=false,visible=true,drag=null,momentum=0,suppressUntil=0;
+ const wrap=()=>{if(loop)offset=((offset%loop)+loop)%loop;};
+ const paint=()=>{track.style.transform='translate3d('+(-offset)+'px,0,0)';};
+ const blocked=()=>!visible||document.hidden||dialog.open||reducedMotion.matches;
+ const reading=()=>track.querySelector(':focus-visible')||(!touch.matches&&track.matches(':hover'));
+ function stop(){cancelAnimationFrame(frame);frame=0;last=0;}
+ function wake(){if(!frame&&!blocked()&&!drag&&(!reading()||Math.abs(momentum)>.5))frame=requestAnimationFrame(tick);}
+ function sync(){stop();wake();}
+ function measure(){loop=track.scrollWidth/2;if(!initialized&&loop){offset=tiles[1].offsetLeft+tiles[1].offsetWidth/2-viewport.clientWidth/2;initialized=true;}wrap();paint();wake();}
+ new ResizeObserver(measure).observe(viewport);
+ new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();}).observe(viewport);
+ new MutationObserver(sync).observe(dialog,{attributes:true,attributeFilter:['open']});
+ document.addEventListener('visibilitychange',sync);
+ reducedMotion.addEventListener('change',()=>{momentum=0;sync();});
+ viewport.addEventListener('pointerenter',sync);
+ viewport.addEventListener('pointerleave',wake);
+ viewport.addEventListener('focusin',event=>{
+  stop();momentum=0;
+  const tile=event.target.closest('.carousel-tile');
+  if(tile&&tile.matches(':focus-visible')){
+   viewport.scrollLeft=0;
+   const a=tile.getBoundingClientRect(),b=viewport.getBoundingClientRect();
+   offset+=a.left+a.width/2-b.left-b.width/2;paint();
+  }
  });
- viewport.addEventListener("pointermove",e=>{
+ viewport.addEventListener('focusout',()=>queueMicrotask(wake));
+ viewport.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!e.isPrimary)return;
+  stop();momentum=0;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,time:e.timeStamp,velocity:0,moved:false};
+ });
+ viewport.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(!drag.moved&&Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>8){drag=null;return;}
-  if(!drag.moved&&Math.abs(dx)>7){drag.moved=true;viewport.setPointerCapture(e.pointerId);viewport.classList.add("is-dragging");}
-  if(drag.moved){const elapsed=Math.max(8,e.timeStamp-drag.time);const velocity=-(e.clientX-drag.lastX)/elapsed*1000;drag.velocity=drag.velocity*.3+velocity*.7;offset-=e.clientX-drag.lastX;wrap();paint();e.preventDefault();}
+  if(!drag.moved&&Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>8){drag=null;wake();return;}
+  if(!drag.moved&&Math.abs(dx)>7){drag.moved=true;viewport.setPointerCapture(e.pointerId);viewport.classList.add('is-dragging');}
+  if(drag.moved){
+   const dt=Math.max(8,e.timeStamp-drag.time);
+   drag.velocity=drag.velocity*.3-(e.clientX-drag.lastX)/dt*700;
+   offset-=e.clientX-drag.lastX;wrap();paint();e.preventDefault();
+  }
   drag.lastX=e.clientX;drag.time=e.timeStamp;
  });
- function end(e){if(!drag)return;suppressClick=drag.moved;momentum=drag.moved&&e.type!=="pointercancel"&&e.timeStamp-drag.time<100?Math.max(-3000,Math.min(3000,drag.velocity)):0;if(viewport.hasPointerCapture(e.pointerId))viewport.releasePointerCapture(e.pointerId);drag=null;viewport.classList.remove("is-dragging");setTimeout(()=>suppressClick=false,0);}
- viewport.addEventListener("pointerup",end);viewport.addEventListener("pointercancel",end);
- viewport.addEventListener("click",e=>{if(suppressClick){e.preventDefault();e.stopImmediatePropagation();}},true);
- function tick(now){
-  const dt=Math.min((now-last)/1000||0,.05);last=now;
-  if (!onScreen || document.hidden || (reducedMotion.matches && !drag)) { requestAnimationFrame(tick); return; }
-  let readingStrength=0;
-  if(touch.matches){
-   if(now-focusCheck>24){
-    focusCheck=now;
-    const center = innerWidth / 2;
-    const zone = innerWidth * .20;
-    const measurements = Array.from(track.querySelectorAll(".carousel-tile"), tile => {
-     const bounds = tile.getBoundingClientRect();
-     return { tile, distance: Math.abs(bounds.left + bounds.width / 2 - center) };
-    });
-    for (const { tile, distance: d } of measurements) {
-     const raw=Math.max(0,1-d/zone);
-     const strength=(!drag&&Math.abs(momentum)<100)?raw*raw*(3-2*raw):0;
-     tile.style.setProperty("--reading-strength",strength.toFixed(4));
-     tile.classList.toggle("is-reading",strength>0);
-    }
-   }
-
-  }
-  const paused=document.hidden||reducedMotion.matches||dialog.open||(!touch.matches&&track.matches(":hover"))||!!drag;
-  readingStrength=Number(track.querySelector(".is-reading")?.style.getPropertyValue("--reading-strength")||0);
-  const target=1-.45*readingStrength;speed+=(target-speed)*Math.min(1,dt*9);
-  const loop=track.scrollWidth/2;
-  if(!paused&&loop){const duration=parseFloat(track.style.getPropertyValue("--carousel-duration"))||70;offset+=loop/duration*dt*speed;wrap();paint();}
-  if(!document.hidden&&!reducedMotion.matches&&!dialog.open&&!drag&&Math.abs(momentum)>.5){offset+=momentum*dt;momentum*=Math.exp(-3.2*dt);wrap();paint();}
-  requestAnimationFrame(tick);
+ function end(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  const d=drag;drag=null;
+  if(d.moved)suppressUntil=performance.now()+500;
+  momentum=d.moved&&e.type==='pointerup'&&e.timeStamp-d.time<100?Math.max(-2600,Math.min(2600,d.velocity)):0;
+  if(viewport.hasPointerCapture(e.pointerId))viewport.releasePointerCapture(e.pointerId);
+  viewport.classList.remove('is-dragging');wake();
  }
- requestAnimationFrame(tick);
+ window.addEventListener('pointerup',end);
+ window.addEventListener('pointercancel',end);
+ viewport.addEventListener('lostpointercapture',end);
+ viewport.addEventListener('click',e=>{
+  if(e.detail!==0&&performance.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();}
+ },true);
+ // Arrow keys move between the original links, without exposing loop duplicates.
+ viewport.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  const links=tiles.filter(t=>t.tabIndex===0),i=links.indexOf(document.activeElement);
+  if(i<0)return;
+  e.preventDefault();
+  const n=e.key==='Home'?0:e.key==='End'?links.length-1:(i+(e.key==='ArrowRight'?1:-1)+links.length)%links.length;
+  links[n].focus({preventScroll:true});
+ });
+ function tick(now){
+  frame=0;if(blocked()||drag||(reading()&&Math.abs(momentum)<.5)){last=0;return;}
+  const dt=last?Math.min((now-last)/1000,.05):0;last=now;
+  const duration=parseFloat(track.style.getPropertyValue('--carousel-duration'))||70;
+  offset+=(loop/duration+momentum)*dt;
+  momentum*=Math.exp(-3.2*dt);if(Math.abs(momentum)<.5)momentum=0;
+  wrap();paint();wake();
+ }
+ measure();
 })();
 
 /* Drive the actual document scroll so the custom thumb and flower follow it. */

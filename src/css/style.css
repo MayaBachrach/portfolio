@@ -163,8 +163,8 @@ h1 { display: flex; align-items: baseline; gap: .22em; font-size: clamp(3.2rem, 
 .contact-links { display: flex; justify-content: center; gap: clamp(1.2rem, 5vw, 3rem); margin: 1.7rem auto 0; }
 .project-page { border: 0; width: min(92vw, 76rem); max-width: none; height: 88dvh; max-height: 88dvh; margin: auto; padding: 0; background: var(--panel-background); color: var(--panel-text); overflow-y: auto; box-shadow: none; transform-origin: center; }
 .project-page[open] { display: block; }
-.project-page::backdrop { background: rgb(27 16 28 / 55%); backdrop-filter: blur(8px); animation: background-recedes 600ms cubic-bezier(.2,.8,.2,1); }
-@keyframes background-recedes { from { background: rgb(27 16 28 / 0%); backdrop-filter: blur(0); } to { background: rgb(27 16 28 / 55%); backdrop-filter: blur(8px); } }
+.project-page::backdrop { background: transparent; backdrop-filter: blur(9px); animation: background-recedes 600ms cubic-bezier(.2,.8,.2,1); }
+@keyframes background-recedes { from { backdrop-filter: blur(0); } to { backdrop-filter: blur(8px); } }
 .project-page-header { display: flex; justify-content: flex-end; position: sticky; top: 0; padding: .4rem clamp(1rem, 3vw, 3rem); background: var(--panel-background); z-index: 1; }
 .project-page-header button { display: grid; place-items: center; color: var(--close-color); background: transparent; border: 0; margin-inline-end: -.3rem; min-width: 48px; min-height: 48px; font: 800 3.3rem/1 system-ui, sans-serif; }
 .project-page-content { max-width: 90rem; margin: auto; padding: clamp(1rem, 3vw, 3rem); }
@@ -415,7 +415,7 @@ h1, h2, h3, .card-title { font-family: var(--font-heading, "Heebo", system-ui, s
 .project-page-scroll::-webkit-scrollbar-thumb { background:var(--panel-accent); border-radius:999px; border:2px solid var(--panel-background); }
 .project-page-scroll::-webkit-scrollbar-track { background:var(--panel-background); border-radius:999px; }
 
-.project-page { border-radius:20px; background:color-mix(in srgb, var(--panel-background) 92%, transparent); backdrop-filter:blur(12px); }
+.project-page { border-radius:20px; background:var(--panel-background); backdrop-filter:blur(12px); }
 .project-page-header { background:transparent; }
 html, .project-page-scroll { scrollbar-width:none; }
 html::-webkit-scrollbar, .project-page-scroll::-webkit-scrollbar { display:none; }
@@ -960,3 +960,304 @@ body > .custom-scroll .custom-scroll-thumb { left:3px; width:var(--page-thumb-wi
   transition: scale 220ms cubic-bezier(.22,1,.36,1), opacity 120ms ease;
 }
 .difference-cursor.is-hovering { scale: 1.8; }
+
+
+/* Stars are project links. Keep the label legible with or without motion. */
+.carousel-tile { cursor: pointer; text-decoration: none; }
+.carousel-tile .star-label {
+  color: var(--page-text);
+  opacity: 1;
+  transform: none;
+  width: 94%;
+  left: 3%;
+  direction: rtl;
+}
+#close-project:focus-visible {
+  outline: 3px solid var(--page-text);
+  outline-offset: 4px;
+}
+.project-page {
+  background: var(--panel-background);
+  box-shadow: none;
+}
+.project-page-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel-background);
+}
+.project-page-header h2 {
+  background: var(--panel-background);
+  color: var(--panel-text);
+  border: 2px solid var(--panel-accent);
+}
+.project-page-header button { color: var(--panel-text); }
+.project-page-header button:hover { background: var(--panel-text); color: var(--panel-background); }
+@media (prefers-reduced-motion: reduce) {
+  .carousel-tile, .carousel-tile .star-label { transition: none; }
+  .project-page::backdrop { animation: none; }
+}
+
+.carousel-tile.is-reading .star-label { opacity: 1; transform: none; }
+@media (hover: none), (pointer: coarse) {
+  .carousel-tile .star-label { opacity: 1; transform: none; }
+}
+.project-page .detail-media {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  gap: clamp(1rem, 3vw, 1.8rem);
+}
+.project-page .detail-media > :only-child { grid-column: 1 / -1; }
+.project-page .media-item { width: 100%; }
+.project-page .media-item img, .project-page .media-item video {
+  background: var(--panel-background);
+}
+@media (max-width: 38rem) {
+  .project-page .detail-media { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Preserve the ink and transparency of the original illustrations in dark mode. */
+:root[data-theme="markers"] .project-page .media-item img.theme-drawing {
+  filter: invert(1);
+  background: transparent;
+  mix-blend-mode: screen;
+}
+.carousel-tile:focus-visible { outline: none; }
+.carousel-tile:focus-visible .star-label { border-bottom: 3px solid currentColor; }
+
+
+
+/* Keep the portfolio in the first viewport, including the lettering above each star. */
+.hero { padding-block: clamp(.5rem, 4svh, 2.75rem) 0; }
+#intro-title {
+  block-size: clamp(3.75rem, min(10vw, 16svh), 11.2rem);
+  min-block-size: 0;
+}
+.hero-intro > p { margin-block-start: clamp(.5rem, 2.3svh, 1.1rem); }
+.carousel {
+  margin-block-start: clamp(.4rem, 2svh, 1.25rem);
+  --carousel-size: min(68vw, 24vw, 24rem, 42svh);
+}
+.carousel-window { padding-block: calc(var(--carousel-size) * .28 + 10px) 1rem; }
+.carousel-tile .star-label { bottom: calc(100% + 5px); }
+.contact-scene { height: 100dvh; min-height: 100svh; }
+@media (max-width: 48rem) {
+  .carousel { --carousel-size: min(68vw, 22rem, 44svh); }
+}
+@media (max-height: 540px) {
+  .hero { padding-block-start: .35rem; }
+  .hero-intro > p { margin-block-start: .4rem; }
+  .carousel { --carousel-size: min(58vw, 24rem, 34svh); }
+  .carousel-window { padding-block-end: .5rem; }
+}
+
+/* Use the same star cutout and hand-lettering as the link that opened the work. */
+.project-page {
+  width: min(94vw, 58rem);
+  border: 0;
+  border-radius: 1.4rem .6rem 1.1rem .8rem / .65rem 1.3rem .65rem 1rem;
+}
+.project-page-header {
+  grid-template-columns: clamp(3.5rem, 11vw, 8rem) minmax(0, 1fr) 44px;
+  gap: clamp(.4rem, 2vw, 1.35rem);
+  padding: clamp(.6rem, 2.8vw, 1.6rem);
+  background: var(--panel-background);
+}
+.panel-star {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  transform: rotate(-8deg);
+}
+.panel-star[hidden] { display: none; }
+.panel-star::before {
+  content: "";
+  position: absolute;
+  inset: -7%;
+  z-index: -1;
+  background: var(--panel-accent);
+  mask: var(--stamp-shape) center / contain no-repeat;
+}
+.panel-star img { width: 100%; height: 100%; object-fit: contain; }
+.project-page-header h2 {
+  grid-column: 2;
+  background: none;
+  border: 0;
+  justify-self: start;
+  transform: rotate(-3deg);
+  isolation: isolate;
+  padding: .4rem .25rem .9rem;
+}
+.project-page-header h2::before {
+  content: "";
+  position: absolute;
+  inset: auto -2% .2rem 7%;
+  height: .65rem;
+  z-index: -1;
+  background: var(--panel-accent);
+  clip-path: polygon(0 23%, 37% 6%, 68% 23%, 98% 0, 100% 75%, 53% 100%, 28% 79%, 2% 95%);
+}
+.project-page-header h2 > .handwritten-heading {
+  width: auto;
+  max-width: 100%;
+  height: clamp(2.25rem, 6vw, 5rem);
+}
+.project-page-header button {
+  grid-column: 3;
+  border: 0;
+  background: transparent;
+  border-radius: 32% 25% 29% 26%;
+}
+.project-page-header button svg { width: 36px; height: 36px; }
+.project-page-content { padding-block: .35rem clamp(1rem, 4vw, 2.5rem); }
+.project-page .media-item img, .project-page .media-item video {
+  border-radius: 2% 3% 2.3% 1.5% / 3% 2% 1.7% 2.4%;
+}
+@media (max-width: 38rem) {
+  .project-page .detail-media { gap: 1.2rem; }
+  .project-page-header h2 > .handwritten-heading { width: 100%; }
+}
+
+.project-page-header { align-items: center; padding-block-end: .75rem; }
+.project-page-header:not(:has(.panel-star:not([hidden]))) { grid-template-columns: minmax(0, 1fr) 44px; }
+.project-page-header:not(:has(.panel-star:not([hidden]))) h2 { grid-column: 1; }
+.project-page-header:not(:has(.panel-star:not([hidden]))) button { grid-column: 2; }
+.project-page-content { align-items: stretch; }
+.project-description { text-align: start; max-width: 55ch; }
+.project-page .detail-media { max-width: none; }
+.project-page .media-item { overflow: visible; }
+.project-page .media-item img, .project-page .media-item video { background: transparent; }
+.project-page .media-item figcaption { text-align: start; }
+.project-page .media-item figcaption a { text-underline-offset: .25em; }
+.project-page .project-media-sheet {
+  --social-frame-inner-scale: .94;
+  position: relative;
+  padding: 11%;
+}
+.project-media-sheet > .pencil-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.project-page::backdrop { background: transparent; }
+
+
+/* Match the existing artwork ink in marker mode. The illustrations carry their own alpha. */
+:root[data-theme="markers"] .panel-star img { filter: brightness(0) invert(1); }
+.carousel-tile[data-action] > img { opacity: 0; }
+.star-action-scene {
+  position: absolute;
+  inset: 7%;
+  width: 86%;
+  height: 86%;
+  color: #000;
+  z-index: 2;
+  pointer-events: none;
+}
+:root[data-theme="markers"] .star-action-scene { filter: brightness(0) invert(1); }
+.star-action-gesture {
+  transform-box: view-box;
+  transform-origin: var(--action-pivot);
+  animation: star-gesture var(--action-duration) steps(1, end) infinite;
+}
+.star-action-marks {
+  opacity: 0;
+  animation: star-action-mark var(--action-duration) steps(1, end) infinite;
+}
+@keyframes star-gesture {
+  0%, 67%, 100% { transform: none; }
+  32%, 55% { transform: translate(var(--action-x), var(--action-y)) rotate(var(--action-angle)); }
+}
+@keyframes star-action-mark {
+  0%, 32%, 67%, 100% { opacity: 0; }
+  45% { opacity: 1; }
+}
+.carousel.is-paused .star-action-gesture, .carousel.is-paused .star-action-marks,
+body:has(.project-page[open]) .star-action-gesture, body:has(.project-page[open]) .star-action-marks {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .star-action-gesture, .star-action-marks { animation: none; }
+}
+
+/* Preserve reflow when text, zoom or short windows need more space. */
+.contact-scene { height:auto; min-height:100svh; }
+.carousel-tile { touch-action:pan-y pinch-zoom; }
+.carousel-tile:focus-visible::before { outline:0; }
+.carousel-tile:focus-visible .star-label { text-decoration:underline; text-underline-offset:.2em; }
+.project-page .media-item img { height:auto; }
+
+
+.panel-star:has(.star-action-scene) > img { visibility:hidden; }
+
+/* A solid existing canvas prevents backdrop blur from mixing the palette. */
+.project-page::backdrop { background:var(--page-background); backdrop-filter:none; animation:none; }
+.project-page { backdrop-filter:none; }
+
+/* Let contact grid and links reflow at narrow widths with enlarged text. */
+.contact-scene { grid-template-columns:minmax(0,1fr); }
+.contact-scene > *, .contact-scene h2 { min-width:0; max-width:100%; }
+.contact-scene .contact-links { flex-wrap:wrap; justify-content:center; max-width:100%; }
+.contact-scene .footer-static, .contact-scene .handwritten-heading { max-width:100%; }
+.copyright span { white-space:normal; overflow-wrap:anywhere; }
+
+@media (max-width:30rem) {
+  .contact-scene .skating-footer { min-height:14rem; }
+  .contact-scene .skating-traveler { bottom:max(56px, calc(7rem - 56px)); }
+}
+.carousel { position:relative; }
+.project-growth-surface { display:none; position:absolute; pointer-events:none; z-index:1; overflow:visible; }
+.project-expanded .project-growth-surface { display:block; }
+.project-expanded .carousel-window { position:absolute; inset:0 0 auto; width:100%; }
+.project-expanded .carousel-tile { transition:none; }
+.project-expanded .carousel-tile::before { transition:none; }
+.project-expanded .project-page {
+  position:absolute; inset:12px auto auto 50%; margin:0; margin-left:calc(min(82vw, 64rem) / -2);
+  width:min(82vw,64rem); height:auto; max-height:none; border:0; padding:clamp(1rem,3vw,2.5rem);
+  background:transparent; border-radius:0; overflow:visible; z-index:2;
+}
+.project-expanded .project-page-scroll { height:auto; max-height:none; overflow:visible; }
+.project-expanded .project-page-header { position:relative; background:transparent; padding:0 0 1.2rem; }
+.project-expanded .project-page-header h2 { background:transparent; }
+.project-expanded .project-page-header h2::before { display:none; }
+.project-expanded .project-page-content { padding:0; }
+.project-expanded .project-page > .custom-scroll { display:none; }
+body:has(.project-expanded) { overflow-x:clip; overflow-y:auto; }
+.hero-intro { transform-origin:center top; }
+@media(max-width:48rem) {
+  .project-expanded .project-page { width:88vw; margin-left:-44vw; padding:1.2rem; }
+  .project-expanded .project-page-header { gap:.5rem; }
+}
+
+body:has(dialog.project-page[open]) { overflow-x:clip; overflow-y:auto; }
+.project-expanded .project-media-sheet { padding:3%; }
+.project-expanded .project-page .detail-media > :only-child { max-width:36rem; justify-self:center; }
+.project-expanded .project-page.light-panel-ink .theme-drawing, .project-expanded .project-page.light-panel-ink .star-action-scene { filter:brightness(0) invert(1); mix-blend-mode:normal; }
+.project-expanded .project-page.dark-panel-ink .theme-drawing, .project-expanded .project-page.dark-panel-ink .star-action-scene { filter:brightness(0); mix-blend-mode:normal; }
+
+body:has(.project-expanded) { overflow-anchor:none; }
+
+.hero:has(.project-expanded) { overflow:clip; }
+
+.project-expanded .project-media-sheet > .pencil-frame { display:none; }
+
+/* Keep closing available and legible throughout a long in-page project. */
+.project-expanded .project-page-header { position:sticky; top:12px; z-index:3; background:var(--panel-accent); }
+.project-expanded #close-project, .project-expanded #close-project:hover, .project-expanded #close-project:focus-visible {
+  color:var(--panel-text); background:transparent; pointer-events:auto;
+}
+.project-expanded #close-project { min-width:48px; min-height:48px; }
+.project-expanded #close-project:hover { scale:1.08; }
+.project-expanded #close-project:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+
+.project-expanded #close-project, .project-expanded #close-project:hover { scale:1; transform:none; touch-action:manipulation; }
+.project-expanded .project-page-header { pointer-events:auto; }
+
+/* Clipping must not create an invisible focus-scroll container. */
+.hero { overflow:clip; }
