@@ -1,0 +1,14 @@
+{
+  "name": "MAYA BACHRACH",
+  "tagline": "DJ · באר שבע",
+  "bio": "סטים, מיקסים והופעות. כאן נמצא כל מה שצריך כדי להקשיב, לעקוב ולהזמין.",
+  "email": "",
+  "links": [
+    { "label": "SoundCloud", "sub": "הסטים המלאים", "url": "" },
+    { "label": "Spotify", "sub": "פלייליסטים", "url": "" },
+    { "label": "Instagram", "sub": "מאחורי הקלעים", "url": "" },
+    { "label": "Mixcloud", "sub": "מיקסים", "url": "" },
+    { "label": "BGU Radio", "sub": "הרדיו של אוניברסיטת בן־גוריון", "url": "https://bgu-radio.github.io" }
+  ],
+  "gigs": []
+}

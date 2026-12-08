@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0f">
+<title>Maya Bachrach · DJ</title>
+<meta name="description" content="DJ Maya Bachrach: סטים, קישורים והזמנות להופעות.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0b0b0f; --fg:#f4efe6; --mut:#9a968c; --hot:#ff3d8b; --acid:#c6ff3d; --line:#2a2a33; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html { background: var(--bg); }
+  body { font-family: 'Rubik', system-ui, sans-serif; color: var(--fg); min-height: 100svh; display: grid; place-items: start center; padding: 28px 18px 60px; }
+  main { width: min(560px, 100%); }
+  .eq { display: flex; align-items: flex-end; justify-content: center; gap: 5px; height: 84px; margin: 6px 0 22px; direction: ltr; }
+  .eq i { width: 12px; background: var(--hot); animation: bar 1.1s ease-in-out infinite alternate; transform-origin: bottom; height: 100%; }
+  .eq i:nth-child(3n) { background: var(--acid); }
+  .eq i:nth-child(2n) { animation-duration: .8s; }
+  .eq i:nth-child(5n) { animation-duration: 1.4s; }
+  @keyframes bar { from { transform: scaleY(.18); } to { transform: scaleY(1); } }
+  h1 { font-family: 'Silkscreen', 'Rubik', monospace; font-size: clamp(2rem, 9vw, 3.1rem); line-height: 1.05; text-align: center; letter-spacing: .02em; direction: ltr; }
+  .tag { text-align: center; color: var(--acid); font-weight: 600; margin-top: 10px; letter-spacing: .08em; }
+  .bio { text-align: center; color: var(--mut); line-height: 1.7; margin: 18px auto 28px; max-width: 42ch; }
+  ul { list-style: none; display: grid; gap: 12px; }
+  .link { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; border: 2px solid var(--fg); color: var(--fg); text-decoration: none; background: transparent; transition: transform .12s, background .12s, color .12s; }
+  .link:hover, .link:focus-visible { background: var(--fg); color: var(--bg); transform: translate(-3px, -3px); box-shadow: 3px 3px 0 var(--hot); outline: none; }
+  .link b { font-size: 1.1rem; }
+  .link span { color: var(--mut); font-size: .88rem; }
+  .link:hover span, .link:focus-visible span { color: #555; }
+  .link.off { border-color: var(--line); color: var(--mut); pointer-events: none; }
+  .link.off::after { content: 'בקרוב'; font-size: .75rem; border: 1px solid var(--line); padding: 2px 8px; }
+  .book { display: block; text-align: center; margin-top: 26px; padding: 18px; background: var(--hot); color: #0b0b0f; font-weight: 800; font-size: 1.1rem; text-decoration: none; border: 2px solid var(--hot); }
+  .book:hover, .book:focus-visible { background: var(--acid); border-color: var(--acid); outline: none; }
+  h2 { font-family: 'Silkscreen', 'Rubik', monospace; font-size: .95rem; margin: 34px 0 12px; color: var(--mut); text-align: center; letter-spacing: .1em; }
+  .gig { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .gig time { color: var(--acid); font-weight: 600; }
+  .empty { text-align: center; color: var(--mut); }
+  @media (prefers-reduced-motion: reduce) { .eq i { animation: none; transform: scaleY(.6); } .link { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eq" aria-hidden="true" id="eq"></div>
+  <h1 id="name">MAYA BACHRACH</h1>
+  <p class="tag" id="tag">DJ</p>
+  <p class="bio" id="bio"></p>
+  <ul id="links"></ul>
+  <a class="book" id="book" href="#" hidden>להזמנת הופעה</a>
+  <section id="gigsWrap" hidden>
+    <h2>הופעות קרובות</h2>
+    <div id="gigs"></div>
+  </section>
+</main>
+<script>
+(function () {
+  var eq = document.getElementById('eq');
+  for (var i = 0; i < 19; i++) { var b = document.createElement('i'); b.style.animationDelay = (-i * 0.13) + 's'; eq.appendChild(b); }
+  fetch('links.json').then(function (r) { return r.json(); }).then(function (d) {
+    document.getElementById('name').textContent = d.name || 'MAYA BACHRACH';
+    document.getElementById('tag').textContent = d.tagline || 'DJ';
+    document.getElementById('bio').textContent = d.bio || '';
+    var ul = document.getElementById('links');
+    (d.links || []).forEach(function (l) {
+      var li = document.createElement('li'), a = document.createElement(l.url ? 'a' : 'div');
+      a.className = 'link' + (l.url ? '' : ' off');
+      if (l.url) { a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; }
+      var t = document.createElement('div'); var b = document.createElement('b'); b.textContent = l.label; var s = document.createElement('span'); s.textContent = l.sub || '';
+      t.appendChild(b); t.appendChild(document.createElement('br')); t.appendChild(s); a.appendChild(t); li.appendChild(a); ul.appendChild(li);
+    });
+    if (d.email) { var bk = document.getElementById('book'); bk.href = 'mailto:' + d.email + '?subject=' + encodeURIComponent('הזמנת הופעה'); bk.hidden = false; }
+    if (d.gigs && d.gigs.length) {
+      document.getElementById('gigsWrap').hidden = false;
+      var g = document.getElementById('gigs');
+      d.gigs.forEach(function (x) { var r = document.createElement('div'); r.className = 'gig'; var t = document.createElement('time'); t.textContent = x.date || ''; var p = document.createElement('span'); p.textContent = x.place || ''; r.appendChild(t); r.appendChild(p); g.appendChild(r); });
+    }
+  }).catch(function () { document.getElementById('bio').textContent = 'לא ניתן לטעון את הקישורים כרגע.'; });
+})();
+</script>
+</body>
+</html>
